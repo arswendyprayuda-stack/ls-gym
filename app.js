@@ -1,4 +1,4 @@
-/* FitCore Gym — Sistem Membership & Check-in
+/* LS GYM 2.0 — Sistem Membership & Check-in
  * Vanilla JS with localStorage persistence.
  */
 
@@ -277,7 +277,7 @@ function buildSeedData() {
 
   return {
     settings: {
-      gymName: 'FitCore Gym',
+      gymName: 'LS GYM 2.0',
       address: 'Jl. Sudirman No. 48, Jakarta Selatan',
       phone: '021-5550-8899',
       idPrefix: 'FC',
@@ -378,7 +378,7 @@ function navigate(view) {
 }
 
 function updateGlobalChrome() {
-  document.getElementById('sidebarGymName').textContent = state.settings.gymName || 'FitCore Gym';
+  document.getElementById('sidebarGymName').textContent = state.settings.gymName || 'LS GYM 2.0';
   document.getElementById('todayDisplay').textContent = formatDateLongID(new Date());
 
   const expiringCount = state.members.filter((m) => getMemberStatus(m).key === 'expiring').length;
@@ -1116,7 +1116,7 @@ function renderSettings(root) {
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
     e.preventDefault();
     state.settings = {
-      gymName: document.getElementById('setGymName').value.trim() || 'FitCore Gym',
+      gymName: document.getElementById('setGymName').value.trim() || 'LS GYM 2.0',
       address: document.getElementById('setAddress').value.trim(),
       phone: document.getElementById('setPhone').value.trim(),
       idPrefix: (document.getElementById('setPrefix').value.trim() || 'FC').toUpperCase(),
@@ -1622,7 +1622,7 @@ function exportMembersCSV() {
     getPlan(m.planId).name, m.startDate, m.endDate,
     getMemberStatus(m).label, m.notes
   ].map(csvCell).join(','));
-  downloadFile(`fitcore-members-${todayISO()}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+  downloadFile(`ls-gym-members-${todayISO()}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
   showToast('CSV data member diunduh');
 }
 
@@ -1631,12 +1631,12 @@ function exportPaymentsCSV() {
   const rows = state.payments.map((p) => [
     p.id, p.date, p.memberId, p.memberName, p.planName, p.type, p.method, p.amount
   ].map(csvCell).join(','));
-  downloadFile(`fitcore-payments-${todayISO()}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+  downloadFile(`ls-gym-payments-${todayISO()}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
   showToast('CSV pembayaran diunduh');
 }
 
 function exportBackupJSON() {
-  downloadFile(`fitcore-backup-${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json');
+  downloadFile(`ls-gym-backup-${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json');
   showToast('Backup JSON diunduh');
 }
 

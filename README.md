@@ -1,4 +1,4 @@
-# FitCore Gym — Sistem Membership & Check-in
+# LS GYM 2.0 — Sistem Membership & Check-in
 
 Aplikasi manajemen membership gym berbasis web (HTML, CSS, JavaScript murni) yang ringan, responsif, dan langsung berjalan di browser dengan penyimpanan otomatis `localStorage`.
 
