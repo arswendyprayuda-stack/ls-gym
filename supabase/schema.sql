@@ -75,12 +75,21 @@ alter table public.members enable row level security;
 alter table public.payments enable row level security;
 alter table public.checkins enable row level security;
 
+-- Berikan hak akses tabel untuk role authenticated (wajib di project Supabase baru)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.gym_settings to authenticated;
+grant select, insert, update, delete on public.plans to authenticated;
+grant select, insert, update, delete on public.members to authenticated;
+grant select, insert, update, delete on public.payments to authenticated;
+grant select, insert, update, delete on public.checkins to authenticated;
+
 -- Kebijakan akses: hanya Admin yang sudah Login (authenticated)
 drop policy if exists "Admin full access gym_settings" on public.gym_settings;
 create policy "Admin full access gym_settings"
   on public.gym_settings for all
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  to authenticated
+  using (true)
+  with check (true);
 
 drop policy if exists "Admin full access plans" on public.plans;
 create policy "Admin full access plans"
