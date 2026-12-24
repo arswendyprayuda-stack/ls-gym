@@ -110,6 +110,7 @@
       endDate: m.end_date,
       frozen: Boolean(m.frozen),
       notes: m.notes || '',
+      photo: m.photo || '',
       createdAt: m.created_at || m.start_date
     }));
 
@@ -235,6 +236,7 @@
           end_date: m.endDate,
           frozen: Boolean(m.frozen),
           notes: m.notes || '',
+          photo: m.photo || '',
           created_at: m.createdAt || m.startDate
         }));
         const r3 = await client.from('members').upsert(memberRows);

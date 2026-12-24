@@ -101,6 +101,45 @@ function getAvatarTone(id) {
   return `tone-${(sum % 5) + 1}`;
 }
 
+function getMemberById(memberId) {
+  return state.members.find((x) => x.id === memberId) || null;
+}
+
+function renderAvatar(memberOrId, nameFallback = '') {
+  const member = typeof memberOrId === 'object' ? memberOrId : getMemberById(memberOrId);
+  const id = typeof memberOrId === 'object' ? memberOrId?.id : memberOrId;
+  const name = (member && member.name) || nameFallback || 'M';
+  const photo = member && member.photo;
+  if (photo) {
+    return `<div class="avatar ${getAvatarTone(id)}"><img src="${photo}" alt="Foto ${escapeHTML(name)}" loading="lazy" /></div>`;
+  }
+  return `<div class="avatar ${getAvatarTone(id)}">${getInitials(name)}</div>`;
+}
+
+function compressImageToDataURL(file, size = 320, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('File bukan gambar yang valid'));
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function generateQRCodeSVG(text) {
   // Deterministic pseudo-QR matrix SVG (visual member badge)
   const size = 21;
@@ -565,7 +604,7 @@ function renderOverview(root) {
           ${needRenewal.length ? needRenewal.map(({ member, status }) => `
             <div class="compact-item">
               <div class="member-cell">
-                <div class="avatar ${getAvatarTone(member.id)}">${getInitials(member.name)}</div>
+                ${renderAvatar(member)}
                 <div>
                   <span class="member-name">${escapeHTML(member.name)}</span>
                   <span class="member-sub mono">${escapeHTML(member.id)} · ${escapeHTML(getPlan(member.planId).name)}</span>
@@ -680,7 +719,7 @@ function renderMembers(root) {
                 <tr>
                   <td>
                     <div class="member-cell">
-                      <div class="avatar ${getAvatarTone(m.id)}">${getInitials(m.name)}</div>
+                      ${renderAvatar(m)}
                       <div>
                         <span class="member-name">${escapeHTML(m.name)}</span>
                         <span class="member-sub mono">${escapeHTML(m.id)} · ${escapeHTML(m.phone)}</span>
@@ -754,9 +793,18 @@ function renderCheckin(root) {
 
         ${lastCheckinResult ? `
           <div class="checkin-result ${lastCheckinResult.tone}">
-            <div>
-              <strong style="display:block;font-size:15px;">${escapeHTML(lastCheckinResult.title)}</strong>
-              <span style="font-size:12.5px;opacity:0.9;">${escapeHTML(lastCheckinResult.detail)}</span>
+            <div class="checkin-result-left">
+              ${lastCheckinResult.memberId ? `
+                <div class="checkin-photo">
+                  ${lastCheckinResult.photo
+                    ? `<img src="${lastCheckinResult.photo}" alt="Foto ${escapeHTML(lastCheckinResult.memberName || '')}" />`
+                    : `${getInitials(lastCheckinResult.memberName || 'M')}`}
+                </div>
+              ` : ''}
+              <div>
+                <strong style="display:block;font-size:15px;">${escapeHTML(lastCheckinResult.title)}</strong>
+                <span style="font-size:12.5px;opacity:0.9;">${escapeHTML(lastCheckinResult.detail)}</span>
+              </div>
             </div>
             ${lastCheckinResult.renewMemberId ? `
               <button class="btn btn-primary btn-sm" onclick="openRenewModal('${lastCheckinResult.renewMemberId}')">Perpanjang Sekarang</button>
@@ -784,7 +832,7 @@ function renderCheckin(root) {
           ${logs.length ? logs.map((c) => `
             <div class="compact-item">
               <div class="member-cell">
-                <div class="avatar ${getAvatarTone(c.memberId)}">${getInitials(c.memberName)}</div>
+                ${renderAvatar(c.memberId, c.memberName)}
                 <div>
                   <span class="member-name">${escapeHTML(c.memberName)}</span>
                   <span class="member-sub mono">${escapeHTML(c.memberId)} · ${escapeHTML(c.planName)}</span>
@@ -839,6 +887,9 @@ function performCheckin(query) {
   if (st.key === 'frozen') {
     lastCheckinResult = {
       tone: 'error',
+      memberId: member.id,
+      memberName: member.name,
+      photo: member.photo || '',
       title: `Akses Ditolak — ${member.name}`,
       detail: `Membership ${member.id} sedang dibekukan (Freeze). Aktifkan kembali di Data Member.`
     };
@@ -850,6 +901,9 @@ function performCheckin(query) {
   if (st.key === 'expired') {
     lastCheckinResult = {
       tone: 'error',
+      memberId: member.id,
+      memberName: member.name,
+      photo: member.photo || '',
       title: `Akses Ditolak — ${member.name}`,
       detail: `Paket ${plan.name} telah kedaluwarsa ${Math.abs(st.daysLeft)} hari lalu (${formatDateID(member.endDate)}).`,
       renewMemberId: member.id
@@ -874,6 +928,9 @@ function performCheckin(query) {
   checkinDateFilter = todayISO();
   lastCheckinResult = {
     tone: isWarn ? 'warning' : 'success',
+    memberId: member.id,
+    memberName: member.name,
+    photo: member.photo || '',
     title: isWarn ? `Diizinkan (Segera Habis) — ${member.name}` : `Selamat Datang, ${member.name}!`,
     detail: `Paket ${plan.name} · Sisa masa aktif ${st.daysLeft} hari (s/d ${formatDateID(member.endDate)}).`,
     renewMemberId: isWarn ? member.id : null
@@ -1162,11 +1219,35 @@ function openMemberModal(memberId = null) {
   const defaultPlan = existing ? getPlan(existing.planId) : activePlans[0] || state.plans[0];
   const defaultStart = existing ? existing.startDate : todayISO();
 
+  let draftPhoto = existing?.photo || '';
+
   openModal(
     existing ? `Edit Member — ${existing.id}` : 'Daftar Member Baru',
     `
     <form id="memberForm">
       <div class="form-grid">
+        <div class="form-group full">
+          <span class="form-label">Foto Member (Opsional)</span>
+          <div class="photo-upload-row">
+            <div class="photo-preview" id="mfPhotoPreview">
+              ${draftPhoto ? `<img src="${draftPhoto}" alt="Preview foto member" />` : getInitials(existing?.name || 'M')}
+            </div>
+            <div class="photo-upload-controls">
+              <div class="photo-upload-btns">
+                <label class="btn btn-dark btn-sm" style="cursor:pointer;">
+                  Ambil Foto (Kamera)
+                  <input type="file" accept="image/*" capture="environment" id="mfCameraInput" hidden />
+                </label>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                  Galeri
+                  <input type="file" accept="image/*" id="mfGalleryInput" hidden />
+                </label>
+                <button type="button" class="btn btn-danger-ghost btn-sm" id="mfRemovePhotoBtn" ${draftPhoto ? '' : 'hidden'}>Hapus</button>
+              </div>
+              <span class="photo-hint">Otomatis dikompres ringan agar cepat tampil saat check-in.</span>
+            </div>
+          </div>
+        </div>
         <div class="form-group full">
           <label class="form-label" for="mfName">Nama Lengkap</label>
           <input class="input" id="mfName" required placeholder="Contoh: Andi Wijaya" value="${escapeHTML(existing?.name || '')}" />
@@ -1238,6 +1319,37 @@ function openMemberModal(memberId = null) {
     `
   );
 
+  const updatePhotoPreview = () => {
+    const preview = document.getElementById('mfPhotoPreview');
+    const rmBtn = document.getElementById('mfRemovePhotoBtn');
+    const nameNow = document.getElementById('mfName').value.trim() || existing?.name || 'M';
+    if (preview) {
+      preview.innerHTML = draftPhoto ? `<img src="${draftPhoto}" alt="Preview foto member" />` : getInitials(nameNow);
+    }
+    if (rmBtn) rmBtn.hidden = !draftPhoto;
+  };
+
+  const handlePhotoSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      draftPhoto = await compressImageToDataURL(file, 320, 0.78);
+      updatePhotoPreview();
+      showToast('Foto berhasil dipilih & dikompres');
+    } catch (err) {
+      showToast(err.message || 'Gagal memproses foto', 'error');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  document.getElementById('mfCameraInput')?.addEventListener('change', handlePhotoSelect);
+  document.getElementById('mfGalleryInput')?.addEventListener('change', handlePhotoSelect);
+  document.getElementById('mfRemovePhotoBtn')?.addEventListener('click', () => {
+    draftPhoto = '';
+    updatePhotoPreview();
+  });
+
   if (!existing) {
     const updatePreview = () => {
       const plan = getPlan(document.getElementById('mfPlan').value);
@@ -1258,6 +1370,7 @@ function openMemberModal(memberId = null) {
       existing.gender = document.getElementById('mfGender').value;
       existing.birthDate = document.getElementById('mfBirth').value;
       existing.notes = document.getElementById('mfNotes').value.trim();
+      existing.photo = draftPhoto;
       saveState();
       closeModal();
       showToast('Data member diperbarui');
@@ -1282,6 +1395,7 @@ function openMemberModal(memberId = null) {
       endDate,
       frozen: false,
       notes: document.getElementById('mfNotes').value.trim(),
+      photo: draftPhoto,
       createdAt: todayISO()
     };
     state.members.unshift(newMember);
@@ -1321,13 +1435,18 @@ function openMemberDetail(memberId) {
     `Kartu & Detail Member`,
     `
     <div class="member-card-preview">
-      <div class="member-card-info">
-        <span class="member-card-brand">${escapeHTML(state.settings.gymName)} · MEMBER PASS</span>
-        <div class="member-card-name">${escapeHTML(m.name)}</div>
-        <div class="member-card-meta">
-          <div>ID Member<strong class="mono">${escapeHTML(m.id)}</strong></div>
-          <div>Paket<strong>${escapeHTML(plan.name)}</strong></div>
-          <div>Berlaku s/d<strong class="mono">${formatDateID(m.endDate)}</strong></div>
+      <div class="member-card-left">
+        <div class="member-card-avatar">
+          ${m.photo ? `<img src="${m.photo}" alt="Foto ${escapeHTML(m.name)}" />` : getInitials(m.name)}
+        </div>
+        <div class="member-card-info">
+          <span class="member-card-brand">${escapeHTML(state.settings.gymName)} · MEMBER PASS</span>
+          <div class="member-card-name">${escapeHTML(m.name)}</div>
+          <div class="member-card-meta">
+            <div>ID Member<strong class="mono">${escapeHTML(m.id)}</strong></div>
+            <div>Paket<strong>${escapeHTML(plan.name)}</strong></div>
+            <div>Berlaku s/d<strong class="mono">${formatDateID(m.endDate)}</strong></div>
+          </div>
         </div>
       </div>
       <div class="qr-box" aria-label="QR Code Member">${generateQRCodeSVG(`${state.settings.gymName}|${m.id}|${m.endDate}`)}</div>

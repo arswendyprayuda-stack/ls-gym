@@ -40,6 +40,7 @@ create table if not exists public.members (
   end_date text not null,
   frozen boolean not null default false,
   notes text default '',
+  photo text default '',
   created_at text not null
 );
 
