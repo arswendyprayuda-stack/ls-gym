@@ -317,6 +317,9 @@ function loadState() {
 
 function saveState(next = state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  if (window.LSGymCloud && typeof window.LSGymCloud.schedulePush === 'function') {
+    window.LSGymCloud.schedulePush(next);
+  }
 }
 
 function getPlan(planId) {
@@ -1111,6 +1114,7 @@ function renderSettings(root) {
         </div>
       </div>
     </section>
+    ${window.LSGymCloud ? window.LSGymCloud.renderCloudSettingsPanel() : ''}
   `;
 
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
@@ -1145,6 +1149,10 @@ function renderSettings(root) {
     };
     reader.readAsText(file);
   });
+
+  if (window.LSGymCloud && typeof window.LSGymCloud.bindCloudSettingsEvents === 'function') {
+    window.LSGymCloud.bindCloudSettingsEvents();
+  }
 }
 
 // ===== Modals: Add/Edit Member =====
@@ -1577,6 +1585,9 @@ function deleteMember(memberId) {
   if (!m) return;
   if (!confirm(`Hapus member "${m.name}" (${m.id}) dari daftar?`)) return;
   state.members = state.members.filter((x) => x.id !== memberId);
+  if (window.LSGymCloud && typeof window.LSGymCloud.markMemberDeleted === 'function') {
+    window.LSGymCloud.markMemberDeleted(memberId);
+  }
   saveState();
   showToast(`Member ${m.name} dihapus`);
   render();
